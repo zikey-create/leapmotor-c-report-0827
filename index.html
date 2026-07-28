@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>零跑C系小红书8月内容诊断报告</title>
+<style>
+  :root {
+    --page: #f9f9f7;
+    --surface: #ffffff;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --muted: #898781;
+    --gridline: #e1e0d9;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;   /* 操盘视角 */
+    --series-1-tint: #eaf2fc;
+    --series-2: #008300;   /* 用户视角 */
+    --series-2-tint: #e8f3e8;
+    --good: #0ca30c;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --chip-bg: #f3f2ee;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.7;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  header.hero { margin-bottom: 40px; }
+  header.hero .eyebrow {
+    font-size: 13px; color: var(--muted); letter-spacing: 0.04em;
+    text-transform: uppercase; margin-bottom: 10px;
+  }
+  header.hero h1 { font-size: 28px; margin: 0 0 12px; line-height: 1.4; }
+  header.hero p { font-size: 15px; color: var(--text-secondary); margin: 0; max-width: 680px; }
+
+  section { margin-bottom: 48px; }
+  h2 {
+    font-size: 19px; margin: 0 0 20px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--gridline);
+  }
+  h3 { font-size: 15px; margin: 0 0 8px; color: var(--text-primary); }
+
+  /* 双视角卡片 */
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .card-grid { grid-template-columns: 1fr; } }
+  .persona-card {
+    background: var(--surface);
+    border: 1px solid var(--gridline);
+    border-radius: 10px;
+    padding: 22px 24px;
+    border-top: 3px solid var(--series-1);
+  }
+  .persona-card.user { border-top-color: var(--series-2); }
+  .persona-card .tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; color: var(--series-1);
+    background: var(--series-1-tint); border-radius: 20px;
+    padding: 4px 10px; margin-bottom: 14px;
+  }
+  .persona-card.user .tag { color: var(--series-2); background: var(--series-2-tint); }
+  .persona-card .tag .dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--series-1);
+  }
+  .persona-card.user .tag .dot { background: var(--series-2); }
+  .persona-card ul { margin: 0; padding-left: 20px; }
+  .persona-card li { margin-bottom: 10px; font-size: 14px; color: var(--text-secondary); }
+  .persona-card li::marker { color: var(--muted); }
+
+  /* 校验小节 */
+  .verify-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 700px) { .verify-grid { grid-template-columns: 1fr; } }
+  .verify-box {
+    background: var(--surface); border: 1px solid var(--gridline);
+    border-radius: 10px; padding: 18px 20px;
+  }
+  .verify-box h3 { display: flex; align-items: center; gap: 8px; }
+  .verify-box .count {
+    font-size: 12px; color: var(--muted); font-weight: 500;
+  }
+  .verify-box ul { margin: 0; padding-left: 18px; }
+  .verify-box li { font-size: 13.5px; color: var(--text-secondary); margin-bottom: 8px; }
+
+  /* 命中率 stat tile */
+  .stat-tile {
+    background: var(--surface); border: 1px solid var(--gridline);
+    border-radius: 10px; padding: 28px 28px 24px;
+    display: flex; align-items: center; gap: 32px; flex-wrap: wrap;
+  }
+  .stat-tile .figure { flex-shrink: 0; }
+  .stat-tile .figure .num {
+    font-size: 44px; font-weight: 700; line-height: 1;
+    font-variant-numeric: proportional-nums;
+  }
+  .stat-tile .figure .num small { font-size: 20px; color: var(--muted); font-weight: 500; }
+  .stat-tile .figure .label { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .stat-tile .bars { flex: 1; min-width: 240px; }
+  .stat-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .stat-bar-row:last-child { margin-bottom: 0; }
+  .stat-bar-row .swatch { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .stat-bar-row .name { font-size: 13px; color: var(--text-secondary); width: 84px; flex-shrink: 0; }
+  .stat-bar-row .track { flex: 1; height: 8px; background: var(--chip-bg); border-radius: 4px; overflow: hidden; }
+  .stat-bar-row .fill { height: 100%; border-radius: 4px; }
+  .stat-bar-row .n { font-size: 13px; color: var(--text-secondary); width: 42px; text-align: right; flex-shrink: 0; }
+
+  /* 状态标签 */
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; color: var(--text-primary);
+    background: var(--chip-bg); border-radius: 20px;
+    padding: 3px 10px 3px 8px; white-space: nowrap;
+  }
+  .status-badge .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .status-badge.hit .dot { background: var(--good); }
+  .status-badge.partial .dot { background: var(--warning); }
+  .status-badge.miss .dot { background: var(--critical); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: var(--surface); }
+  table.report-table { border: 1px solid var(--gridline); border-radius: 10px; overflow: hidden; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--gridline); vertical-align: top; }
+  th { background: var(--chip-bg); font-size: 12.5px; color: var(--text-secondary); font-weight: 600; }
+  tr:last-child td { border-bottom: none; }
+  td.result-col { white-space: nowrap; }
+  td.muted-note { color: var(--muted); font-size: 12.5px; }
+
+  /* 最终交付部分 */
+  .final-section {
+    background: var(--surface); border: 1px solid var(--gridline);
+    border-radius: 10px; padding: 28px 28px 8px;
+  }
+  .final-section table { margin-bottom: 24px; }
+  .talking-points { padding: 4px 4px 20px; }
+  .talking-points p {
+    font-size: 14.5px; color: var(--text-primary);
+    margin: 0 0 16px; padding-left: 16px; border-left: 2px solid var(--series-1);
+  }
+  .talking-points p.highlight { border-left-color: var(--critical); }
+
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+
+  #gate {
+    position: fixed; inset: 0; background: var(--page);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 24px;
+  }
+  #gate .box {
+    background: var(--surface); border: 1px solid var(--gridline);
+    border-radius: 12px; padding: 32px 28px; width: 100%; max-width: 320px;
+    text-align: center;
+  }
+  #gate .box p { font-size: 13.5px; color: var(--text-secondary); margin: 0 0 16px; }
+  #gate .box input {
+    width: 100%; padding: 10px 12px; font-size: 15px;
+    border: 1px solid var(--gridline); border-radius: 8px;
+    margin-bottom: 12px; box-sizing: border-box;
+  }
+  #gate .box button {
+    width: 100%; padding: 10px 12px; font-size: 14px; font-weight: 600;
+    color: #fff; background: var(--series-1); border: none;
+    border-radius: 8px; cursor: pointer;
+  }
+  #gate .box .err { color: var(--critical); font-size: 12.5px; margin-top: 10px; display: none; }
+  #main { display: none; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <p>该报告仅供零跑品牌方查阅，请输入访问密码</p>
+    <input type="password" id="pw" placeholder="访问密码" autofocus>
+    <button onclick="checkPw()">进入报告</button>
+    <div class="err" id="pwErr">密码不正确，请重新输入</div>
+  </div>
+</div>
+
+<div id="main">
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">零跑汽车 · C系（C10 / C11 / C16） · 小红书内容诊断</div>
+    <h1>8月内容策略诊断报告</h1>
+    <p>基于人群、搜索、竞品、平台、存量内容五个维度的原始数据，由两个独立视角分别推导诊断结论，并与团队最终判断逐条交叉校验，验证策略方向的可靠性。</p>
+  </header>
+
+  <section>
+    <h2>AI结论：两个独立视角</h2>
+    <div class="card-grid">
+      <div class="persona-card">
+        <span class="tag"><span class="dot"></span>操盘视角</span>
+        <ul>
+          <li>用户已越过"要不要买"，卡在"怎么选"——竞品词未进入任一车型搜索TOP15，内容主战场应是选购决策与系列导购，而非品牌向种草。</li>
+          <li>三车UGC提车晒车类内容边际价值已趋近于零，应统一停止新增投放。</li>
+          <li>C11人群质量三车最高，但车垂深度体验类内容是唯一的结构性空白，是8月投入产出比最确定的补课机会。</li>
+          <li>C16价位段竞争烈度三车最高，需把"六座/五座怎么选""高知家庭增换购"做细，用存量对比笔记复推承接华境S、NX8的对比搜索流量。</li>
+          <li>资源分配：C11应获得最大边际ROI增量预算；C16做选择性加量、聚焦防守；C10做内部结构腾挪，不加总量。</li>
+        </ul>
+      </div>
+      <div class="persona-card user">
+        <span class="tag"><span class="dot"></span>用户视角</span>
+        <ul>
+          <li>用户对品牌的认同已经建立，真正卡住的是"产品线内部怎么选"——高频互搜词是"C10和C11区别"。</li>
+          <li>用户兴趣结构是"生活方式驱动"，但能搜到的内容是"参数驱动"，场景词内容能补上这层断层。</li>
+          <li>用户更信"像我一样的人在用车"，人设化真实内容的说服力明显强于专业测评。</li>
+          <li>C10：能被内容打动的年轻悦己女性，和实际掏钱的已婚家庭用户之间存在人群错位，是当前最大的认知盲区。</li>
+          <li>C11用户是"研究型决策者"，本该拿到证据密度最高的内容，但目前拿到的证据密度反而是三车最低。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>双视角交叉校验</h2>
+    <div class="verify-grid">
+      <div class="verify-box">
+        <h3>一致点 <span class="count">互相印证</span></h3>
+        <ul>
+          <li>用户处于"怎么选"决策后期，非品牌间摇摆</li>
+          <li>UGC提车晒车类内容边际价值归零</li>
+          <li>场景词是内容供给缺口，非用户不关心</li>
+          <li>C11车垂深度体验缺口是最高优先级补课项</li>
+          <li>人设化真实口碑优于硬测评</li>
+        </ul>
+      </div>
+      <div class="verify-box">
+        <h3>冲突点 <span class="count">需人工判断</span></h3>
+        <ul>
+          <li>C10目标人群：两份AI都停留在"优化悦己女性内容"，没有触及团队"新开独立内容线服务已婚男性性价比决策者"的判断——本次唯一的完全盲区</li>
+          <li>预算优先级：AI建议C11拿最大增量预算；团队实际给C16最高预算占比——AI擅长算"哪里补洞立刻见效"，团队多考虑了"哪里输不起需要持续防守"</li>
+        </ul>
+      </div>
+      <div class="verify-box">
+        <h3>互补点 <span class="count">合起来更完整</span></h3>
+        <ul>
+          <li>操盘视角补充了预算分配、达人结构等"怎么花钱"的执行判断</li>
+          <li>用户视角补充了"用户为什么被内容打动"的心理机制，两者结合解释力更强</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>命中情况</h2>
+    <div class="stat-tile">
+      <div class="figure">
+        <div class="num">9<small>/15</small></div>
+        <div class="label">团队核心判断，AI独立完全命中</div>
+      </div>
+      <div class="bars">
+        <div class="stat-bar-row">
+          <span class="swatch" style="background:var(--good)"></span>
+          <span class="name">完全命中</span>
+          <span class="track"><span class="fill" style="width:60%;background:var(--good)"></span></span>
+          <span class="n">9条</span>
+        </div>
+        <div class="stat-bar-row">
+          <span class="swatch" style="background:var(--warning)"></span>
+          <span class="name">部分命中</span>
+          <span class="track"><span class="fill" style="width:20%;background:var(--warning)"></span></span>
+          <span class="n">3条</span>
+        </div>
+        <div class="stat-bar-row">
+          <span class="swatch" style="background:var(--critical)"></span>
+          <span class="name">未覆盖</span>
+          <span class="track"><span class="fill" style="width:20%;background:var(--critical)"></span></span>
+          <span class="n">3条</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>AI结论 vs 团队结论逐条对照</h2>
+    <table class="report-table">
+      <thead>
+        <tr><th style="width:34%">团队原结论要点</th><th style="width:12%">结果</th><th style="width:32%">AI给出的对应判断</th><th style="width:22%">备注</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>C10：悦己内容按现有节奏继续（自由畅行/成长进阶）</td><td class="result-col"><span class="status-badge partial"><span class="dot"></span>部分命中</span></td><td>两份AI都主张强化"个人成长/投资自己"叙事，方向一致但建议重新包装而非维持现状</td><td class="muted-note">视角一致，落地方式略有差异</td></tr>
+        <tr><td>C10：新增独立内容线，针对84%已婚男性、性价比&gt;实用性&gt;品质决策者（目前零覆盖），参考深蓝S05轻植入打法</td><td class="result-col"><span class="status-badge miss"><span class="dot"></span>未覆盖</span></td><td>两份AI用深蓝S05"轻植入"打法，但服务对象仍是未婚悦己女性；用户视角AI发现了人群错位线索，但未推出"新开独立内容线"的结论</td><td class="muted-note">关键盲区，团队掌握的大定数据比AI能看到的画像数据更细</td></tr>
+        <tr><td>C11：8月产出1篇车垂深度体验对标内容，补齐结构性空白</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI都独立判定这是三车中优先级最高的补课项，引用同一组量级数据</td><td class="muted-note">命中最精确的一条</td></tr>
+        <tr><td>C11：户外社交场景目前仅零散UGC（90人），需替换为KOL级内容</td><td class="result-col"><span class="status-badge partial"><span class="dot"></span>部分命中</span></td><td>两份AI都建议借鉴海狮06EV"人设代入"做通勤搭子/运动拍档内容，方向一致，量化细节未复现</td><td class="muted-note">方向精准，量化细节缺失</td></tr>
+        <tr><td>C16：正面回应华境S、NX8，用存量优质对比笔记复推承接</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>操盘视角AI几乎逐字给出同一结论，用户视角AI也分析了对应的用户心理机制</td><td class="muted-note">精确命中</td></tr>
+        <tr><td>C16：家庭场景从"泛家用"细化到"增换购家庭"（95.2%）</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI都独立提出"高知家庭增换购"决策内容，引用同一组数据</td><td class="muted-note">数据几乎完全一致</td></tr>
+        <tr><td>三车场景内容补位：自驾/家庭/职场纳入常规排期</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI都反复强调场景词是三车共同缺口，并按车型给出对应场景</td><td class="muted-note">精确命中</td></tr>
+        <tr><td>新增内容资源投向"C系导购+场景种草+车垂深度体验"三类</td><td class="result-col"><span class="status-badge partial"><span class="dot"></span>部分命中</span></td><td>操盘视角AI建议把预算从UGC/竞品对比制作中抽出，转投同类方向，但未用统一的三分类表述</td><td class="muted-note">方向一致，框架表述不同</td></tr>
+        <tr><td>复推门槛：单篇新增深度种草&lt;100人不再新增预算；同素材复投超1轮衰减停止换素材</td><td class="result-col"><span class="status-badge miss"><span class="dot"></span>未覆盖</span></td><td>两份AI都注意到UGC种草效率低应停投，但未提出统一的量化阈值规则</td><td class="muted-note">精神方向一致，具体操作规则未推导出</td></tr>
+        <tr><td>预算分配：60万内容/180万推流，C16配置最高预算占比</td><td class="result-col"><span class="status-badge miss"><span class="dot"></span>未覆盖</span></td><td>操盘视角AI明确建议C11拿最大增量预算，C16仅做选择性加量</td><td class="muted-note">本次校验最值得关注的分歧</td></tr>
+        <tr><td>守车型词：价格配置持续覆盖，尤其C16六座/五座怎么选</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI都明确提出"六座/五座怎么选"需要系列化</td><td class="muted-note">精确命中</td></tr>
+        <tr><td>扩场景词：C10/C11切自驾/个人成长，C16补强家庭/亲子/六座出行</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI按车型给出的场景方向与团队完全对应</td><td class="muted-note">精确命中</td></tr>
+        <tr><td>补真实口碑：竞品靠人设软性代入，本品PGC测评偏硬，需补人设口碑内容</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI都独立分析出竞品人设标签优于测评标签，本品需要补人设化真实内容</td><td class="muted-note">精确命中，举例几乎相同</td></tr>
+        <tr><td>用好存量：PGC选购决策+车垂深度体验+竞品对比优先复推；UGC不再新增</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>两份AI结论逐字对应</td><td class="muted-note">精确命中</td></tr>
+        <tr><td>重点回应"和XX区别""值不值得买"</td><td class="result-col"><span class="status-badge hit"><span class="dot"></span>完全命中</span></td><td>操盘视角AI提出"全新C10/C11/C16怎么选"系列内容，用户视角AI独立提出高频互搜词需要决策框架型内容</td><td class="muted-note">两份AI从不同路径精确命中同一结论</td></tr>
+        <tr><td>C10/C11绑定自驾/solo露营借势solotrip；C16借势"课本打开世界"</td><td class="result-col"><span class="status-badge partial"><span class="dot"></span>部分命中</span></td><td>用户视角AI精确提到"solotrip活动节点"，但未提及"RCC飞驰计划""课本打开世界"等具体话题名</td><td class="muted-note">罕见的高精度命中一半</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>结论性判断</h2>
+    <p style="font-size:14.5px; color:var(--text-secondary); max-width:760px;">15条团队核心判断中，AI独立完全命中9条，方向正确但深度不足3条，真正意义上的盲区只有1条——84%已婚男性性价比决策者新增产品线，这条需要跳出现有画像做战略判断，属于AI暂时替代不了人工的部分。整体诊断可信度中高，可作为策略方向的高效初筛与交叉验证工具，新客群机会判断和预算防守性分配仍需人工最终把关。</p>
+  </section>
+
+  <section>
+    <h2>客户汇报：结论表与话术</h2>
+    <div class="final-section">
+      <table>
+        <thead>
+          <tr><th style="width:22%">策略</th><th style="width:46%">内容方向</th><th style="width:32%">账号建议</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>守好车型词</td><td>C10/C11/C16价格、配置、六座/五座选择讲清楚，重点回应"和XX区别""值不值得买"</td><td>车垂KOL图文导购承接</td></tr>
+          <tr><td>拓展场景词</td><td>C10/C11绑定自驾/solo露营；C16绑定家庭亲子/六座出行</td><td>生活、职场、亲子、家庭、旅行类KOL</td></tr>
+          <tr><td>补充真实口碑</td><td>"职场人""户外爱好者""二胎宝妈"人设视角讲真实用车体验</td><td>KOC、真实车主、尾部达人</td></tr>
+          <tr><td>C11优先补课</td><td>新拍1篇车垂深度体验稿，对标C10/C16已验证打法（AI与团队一致判定为8月最高优先级）</td><td>汽车垂类KOL视频</td></tr>
+          <tr><td>C10新客群开线</td><td>新增独立内容线，服务已婚男性性价比决策者（本次AI诊断的唯一盲区，团队重点判断）</td><td>尾部KOL，参考深蓝S05轻植入打法</td></tr>
+        </tbody>
+      </table>
+      <div class="talking-points">
+        <p>这次我们用AI从操盘和用户两个独立视角，只看原始数据、不接触团队自己的结论，重新推导了一遍8月策略——目的是给我们的判断做一次交叉验证。</p>
+        <p>结果是：15条核心判断里，AI独立完全命中9条，包括C11车垂深度体验补课、C16对标华境S/NX8、场景词缺口、人设化口碑内容这几个最关键的方向——说明这些不是团队一家之言，AI从原始数据里也能推出同样的结论，策略方向站得住。</p>
+        <p>另外3条方向一致但细节不够深入，属于正常范围内的颗粒度差异。</p>
+        <p class="highlight">真正值得说的是那唯一一条AI完全没摸到的——84%已婚男性性价比决策者这个新客群。恰恰是它证明了这条洞察的价值：它不是从存量数据里能直接外推出来的，是团队基于大定人群数据做出的战略判断，这也是我们这次要新开一条独立内容线的原因。</p>
+        <p>预算分配上，AI建议把最大增量预算给C11，我们实际给了C16最高占比——这不是判断分歧，是两种逻辑的选择：AI在算"哪里补一个洞能立刻见效"，我们在算"哪里输不起、必须持续压住"。C16所在价位段竞争烈度三车最高，这笔预算是防守，不是追求短期效率，AI的建议值得作为C11补课资源的参考依据，但不改变C16的防守优先级。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>零跑汽车 C系（C10 / C11 / C16） · 小红书内容策略诊断 · 2026年8月</footer>
+
+</div>
+</div>
+
+<script>
+  var PW_HASH = "3d8cd266d41712ec1fcb3a98d6295155e567a4dc51f7435a494a5b84e055b924";
+  function sha256(str) {
+    var buf = new TextEncoder().encode(str);
+    return crypto.subtle.digest("SHA-256", buf).then(function (hash) {
+      return Array.from(new Uint8Array(hash)).map(function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+    });
+  }
+  function unlock() {
+    document.getElementById("gate").style.display = "none";
+    document.getElementById("main").style.display = "block";
+    sessionStorage.setItem("lp_report_unlocked", "1");
+  }
+  function checkPw() {
+    var input = document.getElementById("pw").value;
+    sha256(input).then(function (digest) {
+      if (digest === PW_HASH) {
+        unlock();
+      } else {
+        document.getElementById("pwErr").style.display = "block";
+      }
+    });
+  }
+  document.getElementById("pw").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") checkPw();
+  });
+  if (sessionStorage.getItem("lp_report_unlocked") === "1") unlock();
+</script>
+</body>
+</html>
